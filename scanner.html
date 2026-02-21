@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Absensi Scanner SD</title>
+    <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+    <style>
+        body { font-family: Arial, sans-serif; text-align: center; padding: 20px; background-color: #f4f4f9; }
+        #reader { width: 100%; max-width: 400px; margin: 0 auto; border-radius: 10px; overflow: hidden; }
+        #result { margin-top: 20px; font-size: 18px; font-weight: bold; color: green; }
+    </style>
+</head>
+<body>
+
+    <h2>Scanner Absensi Kelas</h2>
+    <div id="reader"></div>
+    <p id="result">Menunggu scan...</p>
+
+    <script>
+        // --- GANTI URL DI BAWAH INI DENGAN URL WEB APP GOOGLE SCRIPT ANDA ---
+        const GOOGLE_SCRIPT_URL = "https://docs.google.com/spreadsheets/d/14teIzuBuiwMtdLAurOoRkJocCmBEQYOwGUsfbLsfwN4/edit?gid=0#gid=0";
+
+        let isScanning = false;
+
+        function onScanSuccess(decodedText, decodedResult) {
+            if(isScanning) return; // Mencegah scan ganda secara cepat
+            isScanning = true;
+            
+            document.getElementById('result').innerText = "Memproses ID: " + decodedText + "...";
+
+            // Mengirim data ke Google Sheets
+            fetch(GOOGLE_SCRIPT_URL + "?nis=" + encodeURIComponent(decodedText), {
+                method: "POST",
+                mode: "no-cors" // Penting untuk menghindari error CORS pada Google Script
+            }).then(() => {
+                document.getElementById('result').innerText = "Berhasil Absen: " + decodedText;
+                // Jeda 3 detik sebelum bisa scan siswa berikutnya
+                setTimeout(() => { 
+                    isScanning = false; 
+                    document.getElementById('result').innerText = "Menunggu scan berikutnya...";
+                }, 3000);
+            }).catch(error => {
+                document.getElementById('result').innerText = "Gagal mengirim data.";
+                isScanning = false;
+            });
+        }
+
+        let html5QrcodeScanner = new Html5QrcodeScanner(
+            "reader",
+            { fps: 10, qrbox: {width: 250, height: 250} },
+            /* verbose= */ false);
+        html5QrcodeScanner.render(onScanSuccess);
+    </script>
+</body>
+</html>
